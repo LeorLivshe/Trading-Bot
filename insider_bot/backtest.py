@@ -104,8 +104,11 @@ def run_backtest(
 
     for day in calendar:
         # ---- entries at the open --------------------------------------- #
+        opened_today = 0
         for row in entries.get(day, []):
             ok, why = risk.can_open(len(positions))
+            if ok and opened_today >= risk_cfg.max_new_positions_per_day:
+                ok, why = False, "max_new_positions_per_day"
             px = prices.get(row.ticker)
             if ok and row.ticker in positions:
                 ok, why = False, "already_held"
@@ -130,6 +133,7 @@ def run_backtest(
                 stop=risk.stop_price(fill),
                 last_price=fill,
             )
+            opened_today += 1
 
         # ---- exits during / at the close ------------------------------- #
         for t in list(positions):

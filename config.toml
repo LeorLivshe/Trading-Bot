@@ -1,0 +1,70 @@
+# ============================================================================
+# insider_bot configuration. Every tunable setting lives here.
+# Edit freely; run `python -m insider_bot check-config` after changes.
+# Secrets (API keys) do NOT go here: they go in .env (see .env.example).
+# ============================================================================
+
+# --- What counts as an insider cluster buy --------------------------------
+[signals]
+min_trade_value = 25000          # USD; ignore token purchases below this
+min_insiders = 2                 # distinct insiders buying within the window
+window_days = 14                 # calendar days
+cooldown_days = 90               # don't re-signal the same ticker within this
+officers_directors_only = true   # skip pure 10%-owner funds
+
+# --- Market filters, checked on the signal date ----------------------------
+[filters]
+min_price = 5.0                  # USD; skip penny stocks
+min_avg_dollar_volume = 5000000  # 20-day average, USD
+trend_sma_days = 50              # require close > N-day average; 0 = off
+adv_days = 20
+
+# --- Hard risk limits (enforced in backtest AND live) ---------------------
+[risk]
+max_position_pct = 0.05          # of account equity, per position
+max_position_dollars = 5000      # absolute cap per position, whatever the %
+max_positions = 15
+max_new_positions_per_day = 3
+stop_loss_pct = 0.10             # GTC stop order placed with every entry
+daily_loss_halt_pct = 0.02       # no new entries after a day this bad
+max_drawdown_kill_pct = 0.15     # flatten everything and stop trading
+
+# --- Position management ---------------------------------------------------
+[strategy]
+hold_days = 60                   # trading days before a time exit
+entry_limit_buffer_pct = 0.01    # limit price = last close * (1 + this)
+cancel_unfilled_after_days = 1   # cancel entry orders that haven't filled
+
+# --- Backtest only ---------------------------------------------------------
+[backtest]
+starting_cash = 100000
+slippage_bps = 10                # per side
+commission_per_trade = 0.0
+
+# --- Claude analyst (Anthropic API) ---------------------------------------
+[analyst]
+# "off"     : not called
+# "shadow"  : called and logged, but does NOT affect trades (start here and
+#             use `review` to see whether its vetoes would have helped)
+# "enforce" : vetoes skip the trade; size_scale can shrink it (never grow it)
+mode = "shadow"
+model = "claude-opus-5-5"
+effort = "medium"                # low | medium | high | xhigh | max
+news_search = true               # let Claude search the web for recent news
+max_news_searches = 3
+min_confidence_to_trade = 0.0    # enforce mode: veto if confidence is below this
+max_calls_per_day = 20           # cost guard
+
+# --- Broker / execution ----------------------------------------------------
+[trading]
+# "dry_run" : decide and log orders, send nothing
+# "paper"   : Alpaca paper account (fake money)
+# "live"    : real money. ALSO requires env ALPACA_LIVE_CONFIRM=I-ACCEPT-THE-RISK
+#             and separate ALPACA_LIVE_API_KEY / ALPACA_LIVE_SECRET_KEY
+mode = "paper"
+price_lookback_days = 120        # history fetched for filters at run time
+
+# --- Live SEC feed ---------------------------------------------------------
+[edgar]
+max_backfill_days = 5            # on first run / after downtime, look back this far
+request_delay_seconds = 0.15     # SEC allows max 10 requests/second

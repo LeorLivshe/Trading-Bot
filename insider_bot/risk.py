@@ -14,7 +14,9 @@ import pandas as pd
 @dataclass
 class RiskConfig:
     max_position_pct: float = 0.05  # of equity, per position
+    max_position_dollars: float = 5_000  # absolute cap per position
     max_positions: int = 15
+    max_new_positions_per_day: int = 3
     stop_loss_pct: float = 0.10  # exit if price falls 10% below entry
     daily_loss_halt_pct: float = 0.02  # no new entries the day after a -2% day
     max_drawdown_kill_pct: float = 0.15  # flatten everything & stop trading
@@ -41,7 +43,8 @@ class RiskManager:
     def position_dollars(self, equity: float, cash: float, scale: float = 1.0) -> float:
         """Size for a new position. ``scale`` in [0, 1] lets the analyst shrink it."""
         scale = min(max(scale, 0.0), 1.0)
-        return max(0.0, min(equity * self.cfg.max_position_pct * scale, cash))
+        target = min(equity * self.cfg.max_position_pct, self.cfg.max_position_dollars)
+        return max(0.0, min(target * scale, cash))
 
     def stop_price(self, entry_price: float) -> float:
         return entry_price * (1 - self.cfg.stop_loss_pct)
